@@ -377,7 +377,7 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
             // 2. Insert new records with proper IDs
             const recordsWithIds = records.map(record => ({
                 ...record,
-                id: record.id || crypto.randomUUID(),
+                id: record.id && record.id.length === 36 ? record.id : crypto.randomUUID(),
                 year_month: key,
                 submitting_base_id: myBaseId
             }));

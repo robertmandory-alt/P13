@@ -12,6 +12,7 @@ import { MenuIcon } from '../shared/Icons';
 // User role pages
 import UserDashboardPage from '../../context/user/UserDashboardPage';
 import ProfileSetupPage from '../../context/user/ProfileSetupPage';
+import BaseInfoRegistrationPage from '../../context/user/BaseInfoRegistrationPage';
 import PersonnelManageUserPage from '../../context/user/PersonnelManageUserPage';
 import PerformanceSubmitPage from '../../context/user/PerformanceSubmitPage';
 import ReportsPage from '../../context/user/ReportsPage';
@@ -52,8 +53,8 @@ const Layout: React.FC = () => {
             switch (activePage) {
                 case 'home':
                     return <UserDashboardPage />;
-                case 'base-info': // This is now the user's view of their info
-                    return <ProfileSetupPage />; 
+                case 'base-info': // Base information registration with signature
+                    return <BaseInfoRegistrationPage />; 
                 case 'base-members':
                     return <PersonnelManageUserPage />;
                 case 'performance-stats':

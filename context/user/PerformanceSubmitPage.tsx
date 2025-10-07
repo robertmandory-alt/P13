@@ -3,7 +3,7 @@ import { useAuth } from '../../context/AuthContext';
 import { Personnel, PerformanceRecord, WorkShift, SubmissionStatus, PerformanceTotals } from '../../types';
 import Modal from '../../components/shared/Modal';
 import { PlusIcon, DeleteIcon, EditIcon, XIcon, ShareIcon } from '../../components/shared/Icons';
-import { generateUUID } from '../../utils/uuid';
+// UUID generation is now handled by crypto.randomUUID()
 
 const JALALI_MONTHS = [
     { name: 'فروردین', value: 1, days: 31 }, { name: 'اردیبهشت', value: 2, days: 31 }, { name: 'خرداد', value: 3, days: 31 },
@@ -111,7 +111,7 @@ const PerformanceSubmitPage: React.FC = () => {
                 .filter(r => personnelInScopeIds.has(r.personnel_id))
                 .map(r => ({ 
                     ...r, 
-                    id: r.id || generateUUID(),
+                    id: r.id && r.id.length === 36 ? r.id : crypto.randomUUID(),
                     submitting_base_id: myBaseId, 
                     year_month: yearMonthKey 
                 }));
@@ -189,7 +189,7 @@ const PerformanceSubmitPage: React.FC = () => {
             }
             // Add or Update record
             const newRecord: PerformanceRecord = {
-                id: generateUUID(),
+                id: crypto.randomUUID(),
                 ...currentCell,
                 ...recordData,
                 personnel_id: currentCell.personnel_id,
@@ -332,7 +332,8 @@ const PerformanceSubmitPage: React.FC = () => {
                                     ))}
                                     <th className="p-2 border-b border-l min-w-[100px]">جمع ساعات</th>
                                     <th className="p-2 border-b border-l min-w-[100px]">تعداد ماموریت</th>
-                                    <th className="p-2 border-b min-w-[100px]">تعداد وعده غذا</th>
+                                    <th className="p-2 border-b border-l min-w-[100px]">تعداد وعده غذا</th>
+                                    <th className="p-2 border-b min-w-[120px]">عملیات</th>
                                 </tr>
                             </thead>
                             <tbody>
@@ -353,14 +354,11 @@ const PerformanceSubmitPage: React.FC = () => {
                                                     <p className={`text-xs ${p.productivity_status === 'Productive' ? 'text-green-600' : 'text-amber-600'}`}>
                                                         {p.productivity_status === 'Productive' ? 'بهره‌ور' : 'غیر بهره‌ور'}
                                                     </p>
-                                                    <div className="flex items-center mt-2 space-x-1 space-x-reverse">
+                                                    <div className="flex items-center mt-2">
                                                         <button onClick={() => openQuickEntryModal(p)} disabled={isLocked} className="flex items-center text-xs font-semibold text-blue-600 bg-blue-50 hover:bg-blue-100 rounded-md px-2 py-1 disabled:text-gray-400 disabled:bg-gray-100 disabled:cursor-not-allowed transition-colors" title="ثبت سریع کارکرد">
                                                             <EditIcon className="w-4 h-4 me-1" />
                                                             <span>ثبت سریع</span>
                                                         </button>
-                                                        {!isLocked && (<button onClick={() => handleRemovePersonnel(p.id, isGuest)} className="text-red-500 hover:bg-red-100 rounded-full p-1.5 transition-colors" title={isGuest ? "حذف از لیست مهمانان" : "حذف از جدول این ماه"}>
-                                                            <DeleteIcon className="w-4 h-4" />
-                                                        </button>)}
                                                     </div>
                                                 </div>
                                             </td>
@@ -383,10 +381,36 @@ const PerformanceSubmitPage: React.FC = () => {
                                                     <input type="number" defaultValue={personTotals.missions} onBlur={(e) => { handleTotalChange(p.id, 'missions', e.target.value); setEditingCell(null); }} onKeyDown={handleTotalKeyDown} autoFocus className="w-full h-full p-2 text-center bg-blue-50 focus:outline-none focus:ring-2 focus:ring-blue-400 font-bold text-green-700" />
                                                 ) : ( <div className={`p-2 font-bold text-green-700 h-full w-full ${!isLocked ? 'cursor-pointer' : 'cursor-not-allowed'}`}>{personTotals.missions}</div> )}
                                             </td>
-                                            <td className="p-0" onClick={() => !isLocked && setEditingCell({ personnelId: p.id, field: 'meals' })}>
+                                            <td className="p-0 border-l" onClick={() => !isLocked && setEditingCell({ personnelId: p.id, field: 'meals' })}>
                                                 {editingCell?.personnelId === p.id && editingCell?.field === 'meals' ? (
                                                     <input type="number" defaultValue={personTotals.meals} onBlur={(e) => { handleTotalChange(p.id, 'meals', e.target.value); setEditingCell(null); }} onKeyDown={handleTotalKeyDown} autoFocus className="w-full h-full p-2 text-center bg-blue-50 focus:outline-none focus:ring-2 focus:ring-blue-400 font-bold text-purple-700" />
                                                 ) : ( <div className={`p-2 font-bold text-purple-700 h-full w-full ${!isLocked ? 'cursor-pointer' : 'cursor-not-allowed'}`}>{personTotals.meals}</div> )}
+                                            </td>
+                                            <td className="p-2 text-center">
+                                                {!isLocked ? (
+                                                    <div className="flex flex-col gap-1">
+                                                        <button 
+                                                            onClick={() => handleRemovePersonnel(p.id, isGuest)} 
+                                                            className="text-xs bg-red-500 text-white px-2 py-1 rounded hover:bg-red-600 transition-colors" 
+                                                            title={isGuest ? "حذف از لیست مهمانان" : "حذف از جدول این ماه"}
+                                                        >
+                                                            حذف ردیف
+                                                        </button>
+                                                        <button 
+                                                            onClick={() => {
+                                                                if (window.confirm('آیا از حذف تمام شیفت‌های این پرسنل اطمینان دارید؟')) {
+                                                                    setPerformanceRecords(prev => prev.filter(r => r.personnel_id !== p.id));
+                                                                }
+                                                            }}
+                                                            className="text-xs bg-orange-500 text-white px-2 py-1 rounded hover:bg-orange-600 transition-colors"
+                                                            title="حذف تمام شیفت‌های این پرسنل"
+                                                        >
+                                                            حذف شیفت‌ها
+                                                        </button>
+                                                    </div>
+                                                ) : (
+                                                    <span className="text-xs text-gray-400">قفل شده</span>
+                                                )}
                                             </td>
                                         </tr>
                                     );
@@ -551,7 +575,9 @@ interface QuickEntryModalProps { isOpen: boolean; onClose: () => void; onSave: (
 interface ScheduledShift { shiftId: string; days: number[]; }
 const QuickEntryModal: React.FC<QuickEntryModalProps> = ({ isOpen, onClose, onSave, personnel, baseId, daysInMonth, existingRecords, personnelTotals }) => {
     const { shifts, bases } = useAuth();
-    const [scheduledShifts, setScheduledShifts] = useState<ScheduledShift[]>([]);
+    const [selectedShiftType, setSelectedShiftType] = useState<'Work' | 'Leave' | 'Miscellaneous' | ''>('');
+    const [selectedShift, setSelectedShift] = useState<string>('');
+    const [dayShifts, setDayShifts] = useState<Record<number, string>>({});
     const [missions, setMissions] = useState<number>(0);
     const [meals, setMeals] = useState<number>(0);
     
@@ -561,66 +587,74 @@ const QuickEntryModal: React.FC<QuickEntryModalProps> = ({ isOpen, onClose, onSa
             setMissions(personnelTotals?.missions || 0);
             setMeals(personnelTotals?.meals || 0);
             
-            // Group existing records by shift
-            const shiftGroups: Record<string, number[]> = {};
+            // Initialize day shifts from existing records
+            const dayShiftsMap: Record<number, string> = {};
             existingRecords.forEach(record => {
-                if (!shiftGroups[record.shift_id]) {
-                    shiftGroups[record.shift_id] = [];
-                }
-                shiftGroups[record.shift_id].push(record.day);
+                dayShiftsMap[record.day] = record.shift_id;
             });
+            setDayShifts(dayShiftsMap);
             
-            const initialShifts: ScheduledShift[] = Object.entries(shiftGroups).map(([shiftId, days]) => ({
-                shiftId,
-                days: days.sort((a, b) => a - b)
-            }));
-            
-            setScheduledShifts(initialShifts.length > 0 ? initialShifts : [{ shiftId: '', days: [] }]);
+            // Reset selection states
+            setSelectedShiftType('');
+            setSelectedShift('');
         }
     }, [isOpen, personnel, existingRecords, personnelTotals]);
     
-    const addShift = () => {
-        setScheduledShifts(prev => [...prev, { shiftId: '', days: [] }]);
+    const availableShifts = shifts.filter(shift => selectedShiftType ? shift.type === selectedShiftType : false);
+    
+    const handleDayClick = (day: number) => {
+        if (dayShifts[day]) {
+            // Day has a shift - show options to delete or change
+            const confirmDelete = window.confirm('این روز دارای شیفت است. آیا می‌خواهید:\n- تأیید: حذف شیفت\n- انصراف: تغییر شیفت');
+            if (confirmDelete) {
+                // Delete shift for this day
+                setDayShifts(prev => {
+                    const newDayShifts = { ...prev };
+                    delete newDayShifts[day];
+                    return newDayShifts;
+                });
+            } else {
+                // Change shift - set current selections to this day's shift
+                const dayShift = shifts.find(s => s.id === dayShifts[day]);
+                if (dayShift) {
+                    setSelectedShiftType(dayShift.type);
+                    setSelectedShift(dayShift.id);
+                }
+            }
+        } else {
+            // Day has no shift - assign selected shift if available
+            if (selectedShift) {
+                setDayShifts(prev => ({
+                    ...prev,
+                    [day]: selectedShift
+                }));
+            }
+        }
     };
     
-    const updateShift = (index: number, updates: Partial<ScheduledShift>) => {
-        setScheduledShifts(prev => prev.map((shift, i) => 
-            i === index ? { ...shift, ...updates } : shift
-        ));
+    const getShiftForDay = (day: number) => {
+        if (dayShifts[day]) {
+            return shifts.find(s => s.id === dayShifts[day]);
+        }
+        return null;
     };
     
-    const removeShift = (index: number) => {
-        setScheduledShifts(prev => prev.filter((_, i) => i !== index));
-    };
-    
-    const toggleDay = (shiftIndex: number, day: number) => {
-        const shift = scheduledShifts[shiftIndex];
-        const newDays = shift.days.includes(day) 
-            ? shift.days.filter(d => d !== day)
-            : [...shift.days, day].sort((a, b) => a - b);
-        
-        updateShift(shiftIndex, { days: newDays });
-    };
-    
-    const handleSave = () => {
+    const handleConfirmAllShifts = () => {
         if (!personnel || !baseId) return;
         
         const records: PerformanceRecord[] = [];
         
-        scheduledShifts.forEach(scheduledShift => {
-            if (scheduledShift.shiftId && scheduledShift.days.length > 0) {
-                scheduledShift.days.forEach(day => {
-                    records.push({
-                        id: generateUUID(),
-                        personnel_id: personnel.id,
-                        shift_id: scheduledShift.shiftId,
-                        day: day,
-                        base_id: baseId,
-                        submitting_base_id: baseId,
-                        year_month: '' // Will be set by parent
-                    });
-                });
-            }
+        Object.entries(dayShifts).forEach(([dayStr, shiftId]) => {
+            const day = parseInt(dayStr);
+            records.push({
+                id: crypto.randomUUID(),
+                personnel_id: personnel.id,
+                shift_id: shiftId,
+                day: day,
+                base_id: baseId,
+                submitting_base_id: baseId,
+                year_month: '' // Will be set by parent
+            });
         });
         
         onSave(records, { missions, meals });
@@ -630,115 +664,144 @@ const QuickEntryModal: React.FC<QuickEntryModalProps> = ({ isOpen, onClose, onSa
     
     return (
         <Modal isOpen={isOpen} onClose={onClose} title={`ثبت سریع کارکرد - ${personnel.name}`}>
-            <div className="space-y-4 max-h-[70vh] overflow-y-auto">
-                {/* Mission and Meals Totals */}
-                <div className="grid grid-cols-2 gap-4 p-3 bg-gray-50 rounded-lg">
+            <div className="space-y-6 max-h-[80vh] overflow-y-auto">
+                {/* Shift Type Selection */}
+                <div>
+                    <label className="block text-sm font-medium text-gray-900 mb-2">انتخاب نوع شیفت</label>
+                    <div className="flex w-full overflow-hidden border border-gray-300 rounded-lg">
+                        {['Work', 'Leave', 'Miscellaneous'].map((type, index) => (
+                            <button
+                                key={type}
+                                type="button"
+                                onClick={() => {
+                                    setSelectedShiftType(type as any);
+                                    setSelectedShift('');
+                                }}
+                                className={`flex-1 px-3 py-2 text-sm font-semibold focus:outline-none transition-colors ${
+                                    selectedShiftType === type 
+                                        ? 'bg-blue-600 text-white' 
+                                        : 'bg-white text-gray-700 hover:bg-gray-50'
+                                } ${index > 0 ? 'border-r border-gray-300' : ''}`}
+                            >
+                                {type === 'Work' ? 'شیفت کاری' : type === 'Leave' ? 'مرخصی' : 'متفرقه'}
+                            </button>
+                        ))}
+                    </div>
+                </div>
+
+                {/* Specific Shift Selection */}
+                {selectedShiftType && (
                     <div>
-                        <label className="block text-sm font-medium text-gray-700 mb-1">ماموریت</label>
+                        <label className="block text-sm font-medium text-gray-900 mb-2">انتخاب شیفت</label>
+                        <select
+                            value={selectedShift}
+                            onChange={(e) => setSelectedShift(e.target.value)}
+                            className="w-full border border-gray-300 rounded-lg p-2 focus:ring-blue-500 focus:border-blue-500"
+                        >
+                            <option value="">انتخاب کنید...</option>
+                            {availableShifts.map(shift => (
+                                <option key={shift.id} value={shift.id}>
+                                    {shift.title} - کد: {shift.code} ({shift.equivalent_hours} ساعت)
+                                </option>
+                            ))}
+                        </select>
+                    </div>
+                )}
+
+                {/* Calendar Grid */}
+                <div>
+                    <label className="block text-sm font-medium text-gray-900 mb-2">
+                        تقویم ماهانه 
+                        {selectedShift && (
+                            <span className="text-blue-600 text-xs">
+                                - روی روزها کلیک کنید تا شیفت انتخاب شده اضافه شود
+                            </span>
+                        )}
+                    </label>
+                    <div className="border rounded-lg p-3 bg-gray-50">
+                        <div className="grid grid-cols-7 gap-2">
+                            {daysInMonth.map(day => {
+                                const shiftForDay = getShiftForDay(day);
+                                return (
+                                    <button
+                                        key={day}
+                                        onClick={() => handleDayClick(day)}
+                                        className={`
+                                            relative p-3 text-sm rounded-lg border transition-all
+                                            ${shiftForDay 
+                                                ? 'bg-blue-100 border-blue-300 text-blue-800 hover:bg-blue-200' 
+                                                : selectedShift
+                                                    ? 'bg-white border-gray-300 hover:bg-blue-50 cursor-pointer'
+                                                    : 'bg-white border-gray-200 cursor-not-allowed opacity-60'
+                                            }
+                                        `}
+                                    >
+                                        <div className="font-medium">{day}</div>
+                                        {shiftForDay && (
+                                            <div className="text-xs font-bold mt-1">
+                                                {shiftForDay.code}
+                                            </div>
+                                        )}
+                                    </button>
+                                );
+                            })}
+                        </div>
+                        <div className="mt-3 text-xs text-gray-600">
+                            <p className="mb-1">راهنما:</p>
+                            <p>• ابتدا نوع شیفت و سپس شیفت مورد نظر را انتخاب کنید</p>
+                            <p>• روی روزهای تقویم کلیک کنید تا شیفت اعمال شود</p>
+                            <p>• روی روزهای دارای شیفت کلیک کنید تا حذف یا تغییر دهید</p>
+                        </div>
+                    </div>
+                </div>
+
+                {/* Mission and Meals */}
+                <div className="grid grid-cols-2 gap-4">
+                    <div>
+                        <label className="block text-sm font-medium text-gray-900 mb-1">تعداد کل ماموریت‌ها</label>
                         <input
                             type="number"
                             min="0"
                             value={missions}
                             onChange={(e) => setMissions(parseInt(e.target.value) || 0)}
-                            className="w-full text-sm border border-gray-300 rounded-lg p-2 focus:ring-blue-500 focus:border-blue-500"
+                            className="w-full border border-gray-300 rounded-lg p-2 focus:ring-blue-500 focus:border-blue-500"
+                            placeholder="0"
                         />
                     </div>
                     <div>
-                        <label className="block text-sm font-medium text-gray-700 mb-1">وعده غذایی</label>
+                        <label className="block text-sm font-medium text-gray-900 mb-1">تعداد وعده غذا</label>
                         <input
                             type="number"
                             min="0"
                             value={meals}
                             onChange={(e) => setMeals(parseInt(e.target.value) || 0)}
-                            className="w-full text-sm border border-gray-300 rounded-lg p-2 focus:ring-blue-500 focus:border-blue-500"
+                            className="w-full border border-gray-300 rounded-lg p-2 focus:ring-blue-500 focus:border-blue-500"
+                            placeholder="0"
                         />
                     </div>
                 </div>
-                
-                {/* Shift Assignments */}
-                <div>
-                    <div className="flex justify-between items-center mb-3">
-                        <h4 className="font-medium text-gray-800">تخصیص شیفت‌ها</h4>
-                        <button
-                            onClick={addShift}
-                            className="text-xs bg-blue-600 text-white px-3 py-1 rounded hover:bg-blue-700"
-                        >
-                            + افزودن شیفت
-                        </button>
-                    </div>
-                    
-                    {scheduledShifts.map((shift, shiftIndex) => (
-                        <div key={shiftIndex} className="border rounded-lg p-3 mb-3 bg-white">
-                            <div className="flex items-center gap-2 mb-3">
-                                <div className="flex-1">
-                                    <label className="block text-xs font-medium text-gray-700 mb-1">نوع شیفت</label>
-                                    <select
-                                        value={shift.shiftId}
-                                        onChange={(e) => updateShift(shiftIndex, { shiftId: e.target.value })}
-                                        className="w-full text-sm border border-gray-300 rounded-lg p-2 focus:ring-blue-500 focus:border-blue-500"
-                                    >
-                                        <option value="">انتخاب کنید</option>
-                                        {shifts.map(s => (
-                                            <option key={s.id} value={s.id}>
-                                                {s.title} ({s.code})
-                                            </option>
-                                        ))}
-                                    </select>
-                                </div>
-                                {scheduledShifts.length > 1 && (
-                                    <button
-                                        onClick={() => removeShift(shiftIndex)}
-                                        className="text-red-600 hover:text-red-800 px-2 py-1"
-                                    >
-                                        <DeleteIcon className="w-4 h-4" />
-                                    </button>
-                                )}
-                            </div>
-                            
-                            {/* Day Selection Grid */}
-                            <div>
-                                <label className="block text-xs font-medium text-gray-700 mb-2">روزهای کاری</label>
-                                <div className="grid grid-cols-7 gap-1">
-                                    {daysInMonth.map(day => (
-                                        <button
-                                            key={day}
-                                            onClick={() => toggleDay(shiftIndex, day)}
-                                            className={`
-                                                text-xs p-2 rounded border transition-colors
-                                                ${shift.days.includes(day) 
-                                                    ? 'bg-blue-600 text-white border-blue-600' 
-                                                    : 'bg-white text-gray-700 border-gray-300 hover:bg-gray-50'
-                                                }
-                                                ${day % 7 === 5 || day % 7 === 6 ? 'border-red-300 text-red-600' : ''}
-                                            `}
-                                        >
-                                            {day}
-                                        </button>
-                                    ))}
-                                </div>
-                                <p className="text-xs text-gray-500 mt-2">
-                                    روزهای انتخاب شده: {shift.days.length > 0 ? shift.days.join(', ') : 'هیچ'}
-                                </p>
-                            </div>
-                        </div>
-                    ))}
-                </div>
             </div>
             
-            <div className="flex justify-end pt-4 mt-4 border-t space-x-2 space-x-reverse">
-                <button 
-                    type="button" 
-                    onClick={onClose} 
-                    className="text-gray-500 bg-white hover:bg-gray-100 rounded-lg border border-gray-200 text-sm font-medium px-5 py-2.5"
-                >
-                    انصراف
-                </button>
-                <button 
-                    onClick={handleSave} 
-                    className="text-white bg-blue-600 hover:bg-blue-700 font-medium rounded-lg text-sm px-5 py-2.5"
-                >
-                    ذخیره
-                </button>
+            <div className="flex justify-between pt-4 mt-4 border-t">
+                <div className="text-sm text-gray-600">
+                    شیفت‌های ثبت شده: {Object.keys(dayShifts).length} روز
+                </div>
+                <div className="space-x-2 space-x-reverse">
+                    <button 
+                        type="button" 
+                        onClick={onClose} 
+                        className="text-gray-500 bg-white hover:bg-gray-100 rounded-lg border border-gray-200 text-sm font-medium px-5 py-2.5"
+                    >
+                        انصراف
+                    </button>
+                    <button 
+                        onClick={handleConfirmAllShifts}
+                        disabled={Object.keys(dayShifts).length === 0}
+                        className="text-white bg-green-600 hover:bg-green-700 disabled:bg-gray-400 font-medium rounded-lg text-sm px-5 py-2.5"
+                    >
+                        تایید و اعمال ({Object.keys(dayShifts).length} روز)
+                    </button>
+                </div>
             </div>
         </Modal>
     );

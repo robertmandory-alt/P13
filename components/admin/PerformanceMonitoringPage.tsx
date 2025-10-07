@@ -5,7 +5,7 @@ import { PlusIcon, SortIcon, SaveIcon, UndoIcon, RedoIcon, EyeIcon, EyeOffIcon, 
 import Modal from '../shared/Modal';
 import EnhancedGroupAssignmentModal from './EnhancedGroupAssignmentModal';
 import QuickShiftRegistration from '../shared/QuickShiftRegistration';
-import { generateUUID } from '../../utils/uuid';
+// UUID generation handled by crypto.randomUUID()
 
 // Jalali month details
 const JALALI_MONTHS = [
@@ -269,7 +269,7 @@ const PerformanceMonitoringPage: React.FC = () => {
         if (!gridData) return;
         
         const newRecord: PerformanceRecord = {
-            id: generateUUID(),
+            id: crypto.randomUUID(),
             personnel_id: personnelId,
             day,
             shift_id: shiftId,
@@ -301,7 +301,7 @@ const PerformanceMonitoringPage: React.FC = () => {
             // Ensure all records have proper IDs and structure
             const validRecords = gridData.records.map(record => ({
                 ...record,
-                id: record.id || generateUUID(),
+                id: record.id && record.id.length === 36 ? record.id : crypto.randomUUID(),
                 submitting_base_id: user.base_id,
                 year_month: `${filters.year}-${filters.month}`
             }));
@@ -716,7 +716,7 @@ const PerformanceMonitoringPage: React.FC = () => {
                                     // Create the specified number of records for this assignment
                                     for (let count = 0; count < assignment.count; count++) {
                                         const newRecord: PerformanceRecord = {
-                                            id: generateUUID(),
+                                            id: crypto.randomUUID(),
                                             personnel_id: personnelId,
                                             day,
                                             shift_id: assignment.shiftId,

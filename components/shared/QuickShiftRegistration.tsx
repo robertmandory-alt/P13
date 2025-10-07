@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { Personnel, WorkShift, Base, PerformanceRecord } from '../../types';
 import Modal from './Modal';
-import { generateUUID } from '../../utils/uuid';
+// UUID generation handled by crypto.randomUUID()
 
 interface QuickShiftRegistrationProps {
     isOpen: boolean;
@@ -118,7 +118,7 @@ const QuickShiftRegistration: React.FC<QuickShiftRegistrationProps> = ({
         }
 
         const newRecords: PerformanceRecord[] = selectedDays.map(day => ({
-            id: generateUUID(),
+            id: crypto.randomUUID(),
             personnel_id: selectedPersonnel,
             day,
             shift_id: selectedShift,
